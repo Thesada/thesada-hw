@@ -118,7 +118,7 @@ SANITIZE_EXTRA="$extra" expect fail sanitize-extra python3 "$root/tools/sanitize
 git reset -q --hard HEAD~1; rm -f "$extra"
 # an added line that starts with ++ is content, not a file header; a quoted (non-ASCII) path is still scanned
 secret="pass""word = hunter2hunter2xx"
-printf '%s\n' "++ counter;" "$secret" > seed.c && git add seed.c && git commit -q -s -m "chore: seed"
+printf '%s\n' "++ $secret" > seed.c && git add seed.c && git commit -q -s -m "chore: seed"
 expect fail sanitize-plusplus python3 "$root/tools/sanitize.py" base
 has "\[secret assignment\]" sanitize-plusplus || { echo "BAD  sanitize-plusplus did not name [secret assignment]"; fails=1; }
 git reset -q --hard HEAD~1
@@ -136,6 +136,15 @@ printf 'note\r%s\n' "$secret" > seed.txt && git add seed.txt && git commit -q -s
 expect fail sanitize-cr python3 "$root/tools/sanitize.py" base
 has "\[secret assignment\]" sanitize-cr || { echo "BAD  sanitize-cr did not name [secret assignment]"; fails=1; }
 git reset -q --hard HEAD~1
+# a noqa marker covers only its own carriage-return segment, not the whole git line
+mark="noqa"": sanitize"
+for s in "fail|after|$secret\r# $mark" "fail|before|# $mark\r$secret" "pass|same|note\r$secret # $mark"; do
+  want="${s%%|*}"; rest="${s#*|}"; name="sanitize-cr-marker-${rest%%|*}"
+  printf '%b\n' "${rest#*|}" > seed.txt && git add seed.txt && git commit -q -s -m "chore: seed"
+  expect "$want" "$name" python3 "$root/tools/sanitize.py" base
+  [ "$want" = pass ] || has "\[secret assignment\]" "$name" || { echo "BAD  $name did not name [secret assignment]"; fails=1; }
+  git reset -q --hard HEAD~1
+done
 
 cd "$root"
 [ "$fails" = 0 ] && echo "selftest: every check fires" || { echo "selftest: FAILED"; exit 1; }
