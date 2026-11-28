@@ -145,6 +145,29 @@ for s in "fail|after|$secret\r# $mark" "fail|before|# $mark\r$secret" "pass|same
   [ "$want" = pass ] || has "\[secret assignment\]" "$name" || { echo "BAD  $name did not name [secret assignment]"; fails=1; }
   git reset -q --hard HEAD~1
 done
+# every str.splitlines() break inside a git line starts a line: anchors match each piece, a marker covers only its own
+extra=$(mktemp); printf '^blocked$\n' > "$extra"
+for s in "fail|cr|ok\rblocked" "fail|vt|ok\vblocked" "fail|ff|ok\fblocked" "fail|ls|ok\xe2\x80\xa8blocked" \
+         "fail|ps|ok\xe2\x80\xa9blocked" "fail|whole|blocked" "pass|substring|ok blocked"; do
+  want="${s%%|*}"; rest="${s#*|}"; name="sanitize-anchor-${rest%%|*}"
+  printf '%b\n' "${rest#*|}" > seed.txt && git add seed.txt && git commit -q -s -m "chore: seed"
+  SANITIZE_EXTRA="$extra" expect "$want" "$name" python3 "$root/tools/sanitize.py" base
+  [ "$want" = pass ] || has "\[extra\]" "$name" || { echo "BAD  $name did not name [extra]"; fails=1; }
+  git reset -q --hard HEAD~1
+done
+rm -f "$extra"
+for s in "vt|\v" "ff|\f" "ls|\xe2\x80\xa8" "ps|\xe2\x80\xa9"; do
+  name="sanitize-marker-${s%%|*}"
+  printf '%b\n' "$secret${s#*|}# $mark" > seed.txt && git add seed.txt && git commit -q -s -m "chore: seed"
+  expect fail "$name" python3 "$root/tools/sanitize.py" base
+  has "\[secret assignment\]" "$name" || { echo "BAD  $name did not name [secret assignment]"; fails=1; }
+  git reset -q --hard HEAD~1
+done
+# a match across a break still counts
+printf '%b\n' "pass""word\v= hunter2hunter2xx" > seed.txt && git add seed.txt && git commit -q -s -m "chore: seed"
+expect fail sanitize-across-vt python3 "$root/tools/sanitize.py" base
+has "\[secret assignment\]" sanitize-across-vt || { echo "BAD  sanitize-across-vt did not name [secret assignment]"; fails=1; }
+git reset -q --hard HEAD~1
 
 cd "$root"
 [ "$fails" = 0 ] && echo "selftest: every check fires" || { echo "selftest: FAILED"; exit 1; }

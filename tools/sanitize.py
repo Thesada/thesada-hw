@@ -5,7 +5,8 @@ Fails on private IPs, internal host names, local paths, secret shapes and commit
 Extra patterns, one regex per line, load from the file named by $SANITIZE_EXTRA (kept outside the repo).
 Patterns are generic on purpose: this file is public, so it names no real host,
 and each is written so it does not match its own source line.
-A line marked `noqa: sanitize` is skipped, and a carriage return starts a new line for that marker.
+A line marked `noqa: sanitize` is skipped. Inside a git line each str.splitlines() break (CR, VT, FF, U+2028 ...)
+starts a new line for that marker and for pattern anchors, as in commit messages.
 """
 import codecs
 import os
@@ -44,10 +45,10 @@ def git(*args):
 
 
 def scan(where, text, hits):
-    # The marker covers only its own \r segment: a terminal draws the next segment over it.
-    text = "\r".join(seg for seg in text.split("\r") if not SKIP.search(seg))
+    # Each piece is a line of its own. The kept pieces joined still count, for a match across a break.
+    segs = [seg for seg in text.splitlines() if not SKIP.search(seg)]
     for label, rx in PATTERNS:
-        if rx.search(text):
+        if any(rx.search(seg) for seg in ["\r".join(segs), *segs]):
             hits.append(f"FAIL [{label}] {where}")
 
 
