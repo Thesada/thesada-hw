@@ -12,8 +12,8 @@ platform. Boards are designed in EasyEDA Pro, the case in OpenSCAD.
 
 A shield that carries the sensor front end and plugs onto an off-the-shelf
 ESP32 board, which supplies the MCU, WiFi and, on the LILYGO, the cellular
-modem. This is the board that is built and running; the firmware is
-[thesada-fw](https://github.com/Thesada/thesada-fw).
+modem. The firmware is [thesada-fw](https://github.com/Thesada/thesada-fw).
+These files are v0.2, a design that has not been fabricated yet.
 
 | | |
 |---|---|
@@ -26,6 +26,9 @@ modem. This is the board that is built and running; the firmware is
 
 v0.1 came back from the fab, was assembled and tested, and dropped one part
 that did not belong (D2). v0.2 is that fix and the revision to build.
+The board that exists is that v0.1, with D2 removed by hand.
+
+<img src="img/base-carrier-v0.1.jpg" alt="Base carrier v0.1 as assembled, with an ESP32 devkit plugged on" width="600">
 
 ## thesada node case
 
@@ -54,6 +57,18 @@ make, bash, git and python3 are needed.
 
 `make build` re-exports every STL and PNG. Commit them with the source change,
 `fresh` fails otherwise.
+
+## Part of Thesada
+
+Thesada is one product in three open parts. [thesada.io](https://thesada.io) shows how they fit
+together, with the docs for each.
+
+| Part | Repository | Licence |
+|---|---|---|
+| Hardware: the base carrier board and the printed node case | **this repo** | CERN-OHL-P-2.0 |
+| Firmware: the ESP32 nodes that measure and alert | [Thesada/thesada-fw](https://github.com/Thesada/thesada-fw) | GPL-3.0 |
+| Web app: stores readings, sends alerts, manages devices | [Thesada/thesada-app](https://github.com/Thesada/thesada-app) | AGPL-3.0 |
+| Docs | [thesada.io](https://thesada.io), source in [Thesada/thesada-doc](https://github.com/Thesada/thesada-doc) | CC BY-NC-SA 4.0 |
 
 ## Licence
 
